@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz químico para Gabito</title>
+<style>
+  :root { --ink:#243047; --muted:#68758b; --blue:#3156a5; --light:#f3f6fc; --line:#dce4f1; --green:#16845b; --red:#b83b4b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial, Helvetica, sans-serif; color:var(--ink); background:linear-gradient(135deg,#eef3ff,#f8f5ff); padding:24px 14px; }
+  main { max-width:780px; margin:0 auto; background:white; border-radius:22px; overflow:hidden; box-shadow:0 16px 45px rgba(35,55,100,.13); }
+  header { padding:30px 26px 24px; color:white; background:linear-gradient(120deg,#263f7a,#586cc1); }
+  header .tag { display:inline-block; padding:6px 11px; border:1px solid #ffffff66; border-radius:99px; font-size:12px; letter-spacing:.4px; }
+  h1 { margin:14px 0 8px; font-size:clamp(26px,5vw,36px); }
+  header p { margin:0; line-height:1.5; color:#e8edff; }
+  .content { padding:24px; }
+  .intro { background:#f4f6fc; border:1px solid var(--line); border-radius:14px; padding:15px 17px; line-height:1.55; margin-bottom:20px; }
+  .progress-wrap { display:flex; justify-content:space-between; gap:12px; color:var(--muted); font-size:13px; margin:8px 0; }
+  .bar { height:9px; background:#e9edf6; border-radius:20px; overflow:hidden; }
+  .bar span { display:block; height:100%; width:0; background:#667bd0; transition:width .25s; }
+  .question { margin-top:23px; border:1px solid var(--line); border-radius:16px; padding:19px; }
+  .qnum { color:var(--blue); font-size:12px; font-weight:bold; text-transform:uppercase; letter-spacing:.7px; }
+  h2 { font-size:19px; line-height:1.4; margin:8px 0 15px; }
+  .options { display:grid; gap:9px; }
+  button.option { width:100%; text-align:left; padding:13px 14px; border:1px solid #d7dfed; border-radius:11px; background:white; color:var(--ink); font-size:15px; cursor:pointer; transition:.15s; }
+  button.option:hover:not(:disabled) { border-color:#7185d1; background:#f6f7ff; }
+  button.option:disabled { cursor:default; opacity:1; }
+  button.option.correct { border-color:#6ac29c; background:#eaf8f1; }
+  button.option.wrong { border-color:#e3a0a8; background:#fff0f1; }
+  .feedback { min-height:25px; margin-top:12px; font-size:14px; line-height:1.45; font-weight:600; }
+  .feedback.good { color:var(--green); } .feedback.bad { color:var(--red); }
+  .actions { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:20px; }
+  .primary { border:0; border-radius:11px; padding:12px 19px; color:white; background:var(--blue); font-size:15px; font-weight:bold; cursor:pointer; }
+  .primary:disabled { opacity:.4; cursor:not-allowed; }
+  .secondary { border:1px solid var(--line); background:white; color:var(--ink); border-radius:11px; padding:11px 15px; cursor:pointer; }
+  #result { display:none; text-align:center; padding:25px 18px; background:#f5f7ff; border:1px solid var(--line); border-radius:16px; margin-top:22px; }
+  #score { font-size:42px; font-weight:800; color:var(--blue); margin:8px; }
+  .small { font-size:13px; color:var(--muted); line-height:1.5; }
+  footer { text-align:center; padding:0 20px 25px; color:var(--muted); font-size:13px; }
+  @media(max-width:520px){ .content{padding:17px;} header{padding:25px 19px;} .question{padding:15px;} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="tag">CLASE ESPECIAL DE QUÍMICA</span>
+    <h1>🧪 ¿Qué tanto aprendió, Gabito?</h1>
+    <p>Un pequeño desafío sobre los enlaces químicos. ¡A demostrar lo aprendido!</p>
+  </header>
+  <section class="content">
+    <div class="intro">
+      <strong>Indicaciones de la docente:</strong> Lee cada pregunta y selecciona una sola respuesta. Al elegir, recibirás una explicación para comprobar lo que sabes. Al finalizar podrás ver tu puntuación.
+    </div>
+    <div class="progress-wrap"><span id="counter">Pregunta 1 de 6</span><span id="answered">0 respondidas</span></div>
+    <div class="bar"><span id="progress"></span></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button class="secondary" id="restart" type="button">Reiniciar</button>
+      <button class="primary" id="next" type="button" disabled>Siguiente pregunta</button>
+    </div>
+    <div id="result" aria-live="polite">
+      <h2>¡Terminaste, Gabriel!</h2>
+      <div id="score">0/6</div>
+      <p id="message"></p>
+      <p class="small">Recuerda: los enlaces químicos permiten que los átomos se unan. ¡La práctica hace al maestro!</p>
+      <button class="primary" id="again" type="button">Volver a intentar</button>
+    </div>
+  </section>
+  <footer>Elaborado por tu profesora Cristell ❤️</footer>
+</main>
+<script>
+const questions = [
+  {
+    q: "¿Qué sucede en un enlace iónico?",
+    opts: ["Los átomos comparten electrones.", "Un átomo transfiere electrones a otro.", "Los átomos comparten una nube de electrones deslocalizados."],
+    a: 1,
+    why: "¡Correcto! En el enlace iónico hay transferencia de electrones, generalmente de un metal hacia un no metal. Se forman iones con cargas opuestas que se atraen."
+  },
+  {
+    q: "¿Cuál de estas sustancias es un ejemplo común de compuesto con enlace iónico?",
+    opts: ["Cloruro de sodio (NaCl)", "Agua (H₂O)", "Cobre (Cu)"],
+    a: 0,
+    why: "¡Muy bien! En el NaCl, el sodio transfiere un electrón al cloro y se forman iones Na⁺ y Cl⁻."
+  },
+  {
+    q: "¿Qué caracteriza al enlace covalente?",
+    opts: ["La transferencia completa de electrones.", "La compartición de uno o más pares de electrones.", "La unión exclusiva entre átomos metálicos."],
+    a: 1,
+    why: "¡Así es! En el enlace covalente los átomos comparten pares de electrones."
+  },
+  {
+    q: "En la molécula de agua (H₂O), ¿qué tipo de enlace une al oxígeno con cada hidrógeno?",
+    opts: ["Iónico", "Metálico", "Covalente"],
+    a: 2,
+    why: "¡Correcto! En el agua, el oxígeno y los hidrógenos comparten electrones mediante enlaces covalentes."
+  },
+  {
+    q: "¿Qué describe mejor al enlace metálico?",
+    opts: ["Cationes metálicos rodeados por electrones deslocalizados.", "La unión entre un metal y un no metal por transferencia de electrones.", "La compartición localizada de electrones entre dos no metales."],
+    a: 0,
+    why: "¡Excelente! En los metales, los electrones de valencia están deslocalizados y pueden moverse a través de la estructura metálica."
+  },
+  {
+    q: "En nuestra representación simbólica, ¿qué elementos representan a Gabriel y a Cristell?",
+    opts: ["Gabriel es carbono (C) y Cristell es galio (Ga).", "Gabriel es galio (Ga) y Cristell es carbono (C).", "Ambos están representados por oxígeno (O)."],
+    a: 1,
+    why: "¡Muy bien! Gabriel está representado por el galio (Ga) y Cristell por el carbono (C). ¡Cada uno con su propia vibra!"
+  }
+];
+let index = 0, score = 0, chosen = false;
+const quiz = document.getElementById('quiz');
+const next = document.getElementById('next');
+const result = document.getElementById('result');
+function render() {
+  chosen = false;
+  const item = questions[index];
+  document.getElementById('counter').textContent = `Pregunta ${index+1} de ${questions.length}`;
+  document.getElementById('answered').textContent = `${index} respondidas`;
+  document.getElementById('progress').style.width = `${index/questions.length*100}%`;
+  quiz.innerHTML = `<div class="question"><div class="qnum">Pregunta ${index+1}</div><h2>${item.q}</h2><div class="options">${item.opts.map((o,i)=>`<button class="option" type="button" data-i="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div><div class="feedback" id="feedback" aria-live="polite"></div></div>`;
+  quiz.querySelectorAll('.option').forEach(btn => btn.addEventListener('click', () => choose(Number(btn.dataset.i))));
+  next.disabled = true;
+  next.textContent = index === questions.length-1 ? 'Ver resultado' : 'Siguiente pregunta';
+  result.style.display = 'none';
+  quiz.style.display = 'block';
+}
+function choose(answer) {
+  if (chosen) return;
+  chosen = true;
+  const item = questions[index];
+  const buttons = [...quiz.querySelectorAll('.option')];
+  buttons.forEach((b,i) => {
+    b.disabled = true;
+    if (i === item.a) b.classList.add('correct');
+    if (i === answer && answer !== item.a) b.classList.add('wrong');
+  });
+  const feedback = document.getElementById('feedback');
+  if (answer === item.a) {
+    score++;
+    feedback.textContent = '¡Respuesta correcta! ' + item.why;
+    feedback.className = 'feedback good';
+  } else {
+    feedback.textContent = 'Esta vez no. ' + item.why;
+    feedback.className = 'feedback bad';
+  }
+  document.getElementById('answered').textContent = `${index+1} respondidas`;
+  document.getElementById('progress').style.width = `${(index+1)/questions.length*100}%`;
+  next.disabled = false;
+}
+next.addEventListener('click', () => {
+  if (!chosen) return;
+  if (index < questions.length-1) { index++; render(); }
+  else showResult();
+});
+function showResult() {
+  quiz.style.display = 'none';
+  next.style.display = 'none';
+  result.style.display = 'block';
+  document.getElementById('score').textContent = `${score}/${questions.length}`;
+  const pct = score/questions.length;
+  document.getElementById('message').textContent =
+    pct === 1 ? '¡Excelente, Gabriel! Dominaste los tipos de enlaces. La profesora está orgullosa de su estudiante. 🎉' :
+    pct >= .66 ? '¡Muy bien! Tienes una buena comprensión. Repasa las explicaciones y sigue practicando.' :
+    '¡Buen intento! Vuelve a revisar los tipos de enlaces y prueba otra vez. ¡Tú puedes!';
+}
+function restart() { index = 0; score = 0; next.style.display = 'inline-block'; render(); }
+document.getElementById('restart').addEventListener('click', restart);
+document.getElementById('again').addEventListener('click', restart);
+render();
+</script>
+</body>
+</html>
